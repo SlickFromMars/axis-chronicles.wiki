@@ -246,7 +246,7 @@ This file is a JSON array. Each location needs a unique `id`, `name`, `type`, an
 
 - `id`: stable ID used by quests and the map.
 - `name`: displayed location name.
-- `type`: category label, for example `Region`, `Settlement`, `Fort`, or `Landmark`.
+- `type`: category label, for example `Region`, `Settlement`, or `Landmark`.
 - `region`: optional parent-region label used by some location displays.
 - `x`, `y`: map positions expressed as percentages from `0` to `100`. Adjust them by previewing the map; `x: 50, y: 50` is near the center.
 - `description`: location details.
