@@ -228,7 +228,7 @@ Links depend on exact IDs. A quest's `"characters": ["captain-vale"]` will not l
 
 ## 7. Add locations and configure the map — `data/locations.json`
 
-This file is a JSON array. Each location needs a unique `id`, `name`, `type`, and `description`. The map uses `x` and `y` coordinates when a map image is available.
+This file is a JSON array. Each location needs a unique `id`, `name`, `type`, and `description`. The map uses `x` and `y` coordinates when a map image is available. Everything else is optional, so you can start with the basics and add detail over time.
 
 ```json
 [
@@ -244,14 +244,120 @@ This file is a JSON array. Each location needs a unique `id`, `name`, `type`, an
 ]
 ```
 
-- `id`: stable ID used by quests and the map.
+### Required fields
+
+- `id`: stable ID used by quests, characters, and other locations. Must be unique in this file.
 - `name`: displayed location name.
-- `type`: category label, for example `Region`, `Settlement`, or `Landmark`.
-- `region`: optional parent-region label used by some location displays.
-- `x`, `y`: map positions expressed as percentages from `0` to `100`. Adjust them by previewing the map; `x: 50, y: 50` is near the center.
-- `description`: location details.
+- `type`: category label, for example `Region`, `Settlement`, or `Landmark`. Regions get a star marker on the map. The map's Type filter groups entries as Regions, Settlements, Landmarks, and "Other locations" (any other type, such as `Fort` or `Trench`).
+- `x`, `y`: map positions expressed as percentages from `0` to `100`. Adjust them by previewing the map; `x: 50, y: 50` is near the center. A location with missing or out-of-range coordinates is not drawn on the map.
+- `description`: location details. Use `\n\n` for a paragraph break.
+
+### Optional fields
+
+| Field | Format | What it shows |
+| --- | --- | --- |
+| `region` | Region ID or region name | The parent region. It is shown on the location (and is clickable) and is used by the Region filter. |
+| `status` | text, e.g. `"Visited"` | A gold badge, useful for tracking discovery. |
+| `tagline` | text | A short italic line under the name. |
+| `tags` | list of text | Small badges, for example `["Trade hub", "Contested"]`. |
+| `image` | file name, a path, or an `https://` URL | A banner image (see below). |
+| `imageAlt` | text | Alt text for the image. Defaults to the location name. |
+| `imageCaption` | text | A caption under the image. |
+| `facts` | list of `{ "label", "value" }` | A key-facts table, for example population, ruler, or climate. |
+| `landmarks` | list of text or `{ "name", "description" }` | A list of notable places within the location. |
+| `sections` | list of `{ "title", "text" }` | Titled lore blocks such as History or Rumors. |
+| `notes` | list of text | A bulleted list of short notes. |
+| `connections` | list of location IDs, or `{ "location", "note" }` | Clickable links to related places, with optional travel notes. |
+| `characters` | list of character IDs | Characters shown as present at this location. |
+
+All text is displayed as plain text, so HTML is not interpreted.
+
+### A fully detailed example
+
+```json
+{
+  "id": "kjerne",
+  "name": "Kjerne",
+  "type": "Settlement",
+  "region": "verdant-expanse",
+  "x": 50,
+  "y": 50,
+  "description": "A city built around an enormous tree.",
+  "tagline": "The living heart of the island",
+  "status": "Visited",
+  "tags": ["Festival city"],
+  "image": "kjerne.webp",
+  "imageAlt": "The Great Tree at dusk",
+  "imageCaption": "The Great Tree at dusk",
+  "facts": [
+    { "label": "Population", "value": "About 12,000" },
+    { "label": "Patron", "value": "Vae'Saron" }
+  ],
+  "landmarks": [
+    "Canopy Market",
+    { "name": "Whispering Garden", "description": "A quiet garden at the base of the tree." }
+  ],
+  "sections": [
+    {
+      "title": "Rumors",
+      "text": ["The roots are growing toward Chord.", "Something stirs beneath the garden."]
+    }
+  ],
+  "notes": ["The party stayed at The Root & Branch."],
+  "connections": [
+    { "location": "wigston", "note": "Two days east along the trade road" },
+    "chord"
+  ],
+  "characters": ["quill"]
+}
+```
+
+### Field details
+
+- **`region`** can be the region's `id` or its exact `name`. Either way, the parent region is shown on the location and in the Region filter.
+- **`image`**: a bare file name such as `"kjerne.webp"` is loaded from `assets/locations/` inside your campaign folder. A value containing `/` is treated as a path relative to the campaign folder, for example `"assets/map/detail.webp"`. A full `https://` URL also works. If the file is missing, the image is simply left out. Keep images reasonably small (WebP is recommended).
+- **`facts`** can also be written as an object, for example `{ "Population": "About 12,000", "Exports": ["Ore", "Arms"] }`. A list value is joined with commas.
+- **`landmarks`**: if a landmark's name matches another location's `name` or `id`, it becomes a link to that location. To link to a differently named location, use `{ "name": "Display Name", "location": "other-id" }`.
+- **`sections`**: `text` can be a single string or a list of paragraphs. `title` is optional.
+- **`connections`**: entries can use a location `id` or `name`. Unknown or duplicate entries are ignored.
+- **`characters`**: entries are character `id` values from `characters.json`.
+
+### Things filled in automatically
+
+You do not need to write these yourself:
+
+- **Region contents:** a region lists every location whose `region` points to it.
+- **Characters:** a character also appears at a location if that character's own `location` field in `characters.json` equals the location's `name` or `id`. Clicking a character opens their profile.
+- **Quests:** quests that list the location's `id` in their `locations` array appear under **Current Quests** while active, and under **Past Quests** once they are no longer active.
+- **Search:** the Map page's search box also searches `status`, `tagline`, `tags`, `facts`, `landmarks`, `sections`, and `notes`.
+- **Older landmark style:** if a description ends with a blank line followed by `Notable Landmarks: A, B, C`, it is shown as a landmark list. This keeps older files working, but new entries should use the `landmarks` field.
+
+### Renaming section headings
+
+Section headings can be changed per campaign under `text.map` in `campaign.json`. All keys are optional:
+
+```json
+"text": {
+  "map": {
+    "landmarksLabel": "Points of Interest",
+    "notesLabel": "Notes",
+    "regionPlacesLabel": "Places in this Region",
+    "connectionsLabel": "Connected Places",
+    "charactersLabel": "Characters Here",
+    "questsLabel": "Current Quests",
+    "pastQuestsLabel": "Past Quests"
+  }
+}
+```
+
+### Map image
 
 Place your map image at the path referenced by `campaign.json`'s `assets.map` (the existing convention is `assets/map/...webp`). The locations JSON stores points, not the map image itself. If your campaign has no map, disable the `map` tab and avoid relying on map interactions.
+
+### Checking your work
+
+Run `python scripts/validate-json.py` (the preparation script also runs it). Besides checking that every JSON file is valid, it prints warnings, without failing, for a `region` that is not a known region, a `connections` entry that is not a known location, a `characters` entry that is not in `characters.json`, and coordinates outside `0`–`100`.
+
 
 ## 8. Add sessions — `data/sessions.json`
 
